@@ -1,27 +1,50 @@
+
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+
+import { supabase } from './lib/supabaseClient'
+import { LoginPage } from './pages/login/LoginPage'
+import { DashboardPage } from './pages/dashboard/DashboardPage'
+
 function App() {
-  return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-      <section className="bg-white rounded-2xl shadow-lg p-10 max-w-lg w-full text-center">
-        <h1 className="text-3xl font-bold text-blue-900">
-          HAP Clinic
-        </h1>
+  const [session, setSession] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
 
-        <p className="mt-3 text-slate-600">
-          Plataforma de gestão para clínicas.
-        </p>
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      setLoading(false)
+    })
 
-        <div className="mt-6 rounded-lg bg-green-50 p-4">
-          <p className="font-semibold text-green-700">
-            Ambiente configurado com sucesso!
-          </p>
-        </div>
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Erro ao recuperar sessão:', error.message)
+      }
 
-        <button className="mt-6 bg-blue-700 hover:bg-blue-800 text-white px-6 py-3 rounded-lg">
-          Iniciar projeto
-        </button>
-      </section>
-    </main>
-  )
+      setSession(data.session)
+      setLoading(false)
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100">
+        <p className="text-slate-600">Carregando HAP Clinic...</p>
+      </div>
+    )
+  }
+
+  if (!session) {
+    return <LoginPage />
+  }
+
+  return <DashboardPage userId={session.user.id} />
 }
 
 export default App
